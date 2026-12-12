@@ -1,0 +1,71 @@
+# The Leak Bound for the Twin-Prime Sum, Formally Verified in Lean 4
+
+**Author:** Leonardo Arzeno ([ORCID: 0009-0006-0536-4673](https://orcid.org/0009-0006-0536-4673))
+
+Preprint and Lean 4 sources of:
+
+> **The Leak Bound for the Twin-Prime Sum, Formally Verified in Lean 4: Lichtman's Bilinear Estimate at Shift 2, Bombieri–Vinogradov for μ, and Twin Primes under a Long Elliott–Halberstam Hypothesis** (December 12, 2026)
+
+**Zenodo:** the DOI is added here after publication.
+
+## What is proved
+
+For a cut `h` put `g_h = h * μ`. Since `Λ = log * μ`, the twin-prime sum splits exactly as
+`Σ_{n≤N} Λ(n)Λ(n+2) = Σ_{n≤N} Λ(n) g_{log−h}(n+2) + Σ_{n≤N} Λ(n) g_h(n+2)`
+(the *dials* and the *leak*; Lean `gemeos_exato`). The cut is
+`h_N(k) = log k · χ(log k / (log(N+2))^c)`.
+
+All statements below are Lean 4 theorems, with no `sorry`, depending only on the axioms
+`propext`, `Classical.choice`, `Quot.sound`.
+
+| Lean theorem | Statement | Hypotheses |
+| --- | --- | --- |
+| `gemeos_exato` | the identity above, for every cut `h` | none |
+| `mostradores_BV` | ramp dials `= 𝔖N + o(N)` at the Bombieri–Vinogradov level | none |
+| `mostradoresHL_suave` | smooth dials `= 𝔖N + o(N)` | `EHLonga c`, `0 < c < 1` |
+| `vazamento_pequeno`, `cota_do_vazamento` | the leak is `o(N)` (leak bound), for every bounded `χ` vanishing on `[1, ∞)` | `BilinearLichtman`, `BVMoebius`, `0 < c < 1/6` |
+| `chiCorte_*` | the profile `χ₀(s) = 1 − S(4s − 5/2)`, `S` = Mathlib's `Real.smoothTransition`, has the properties the dial theorem needs | none |
+| `gemeos_EHL_H1_H2` | for every `M` there is a prime `p ≥ M` with `p + 2` prime | `EHLonga c`, `BilinearLichtman`, `BVMoebius`, `0 < c < 1/6` |
+| `contagem_EHL_H1_H2` | `#{n ≤ N : n, n+2 prime} · log²(N+2) ≥ (𝔖 − η) N` for large `N` | same |
+
+`EHLonga`, `BilinearLichtman` and `BVMoebius` are Lean propositions that appear as explicit
+hypotheses of the theorems; they are not axioms.
+
+- `EHLonga c` — Bombieri–Vinogradov in the class −2 at level `x·exp(−(log x)^c/2)`: a conjecture.
+- `BilinearLichtman` — the shift-2 form of the bilinear estimate that J. D. Lichtman obtains from
+  Lemma 6.2 and Propositions 8.2 and 9.1 of arXiv:2611.28392 (not refereed); the transfer from
+  shift 1 to shift 2 is in Section 3 of [Paper 11](https://doi.org/10.5281/zenodo.24781316).
+- `BVMoebius` — Bombieri–Vinogradov for μ with weight τ₄, the inequality of Lichtman's Lemma 5.4,
+  which he derives from Murty–Vatwani, J. Ramanujan Math. Soc. 33 (2018), Proposition 3.
+
+The preprint states every hypothesis with its exact source, and says where the identification of a
+hypothesis with a published estimate is a reading of the source rather than a formal statement.
+
+## Contents
+
+- `paper/Leak_Bound_Twin_Primes_Lean4.pdf`, `paper/Leak_Bound_Twin_Primes_Lean4.tex` — the preprint.
+- `eh_longa/` — 5 Lean files, 3,121 lines, 151 theorems, namespace `MostradoresEHLonga`: the
+  identity, the singular series, the dial theorems, `EHLonga`, the passage to twin primes.
+  `log_compilacao.txt` is the compilation record; `confere_enunciados.py` checks the definitions
+  numerically at N = 10⁶ (output in `confere_enunciados_saida.txt`).
+- `cota_vazamento/` — 29 Lean files, 9,370 lines, 333 theorems, namespace `CotaDoVazamento`: the
+  leak bound (Vaughan's identity with the rough Möbius function, Ramaré identity, Type I, Type II,
+  exceptional integers, parameters, dyadic summation), the profile `χ₀`, and the twin-prime
+  corollaries. Compilation records: `compila_final.log` (28 files) and `compila_chi.log`
+  (`VazamentoChi.lean`).
+
+The `LEIA_PRIMEIRO.md` files (in Portuguese) list the files in import order with their contents.
+
+## Compiling
+
+Toolchain: Lean 4 `v4.36.0`, Mathlib commit `fc4f59e`, PaperLib
+([google-deepmind/formal-papers](https://github.com/google-deepmind/formal-papers)) commit `73c76b4`.
+In a Lake project with these dependencies, build `+PaperLib.NumberTheory.LSeries.MoebiusDirichlet`
+once. In each `compila.sh`, set `R` (and `E` in `cota_vazamento/compila.sh`) to the folder paths and
+the `cd` line to the Lake project. Then compile every file with `bash compila.sh -m File.lean`, in
+the order of each `LEIA_PRIMEIRO.md`, `eh_longa` first (the `cota_vazamento` files import
+`CorteSuave`). The option `-m` writes the module so that the next file can import it.
+
+## License
+
+`cc-by-4.0`, as on the Zenodo record.

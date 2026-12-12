@@ -1,0 +1,346 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage[margin=2.3cm]{geometry}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\us}{\_\allowbreak}
+\newcommand{\EHL}{\mathrm{EHL}}
+\newcommand{\Hb}{\mathrm{H1}}
+\newcommand{\Hm}{\mathrm{H2}}
+\newcommand{\SG}{\mathfrak{S}}
+\newcommand{\logp}{\log_{+}}
+
+\title{\textbf{The Leak Bound for the Twin-Prime Sum, Formally Verified in Lean~4: Lichtman's Bilinear Estimate at Shift~$2$, Bombieri--Vinogradov for~$\mu$, and Twin Primes under a Long Elliott--Halberstam Hypothesis}}
+
+\author{Leonardo Arzeno\thanks{ORCID: \texttt{0009-0006-0536-4673}. The Lean~4 sources accompany this preprint: folder \texttt{eh\_longa} (5 files, $3\,121$ lines, $151$ theorems) and folder \texttt{cota\_vazamento} (29 files, $9\,370$ lines, $333$ theorems), with their compilation logs. No \texttt{sorry}; standard axioms only.}}
+
+\date{December 12, 2026}
+
+\begin{document}
+\maketitle
+\emergencystretch=3em
+
+\begin{abstract}
+For a function $h$ on the positive integers put $g_h=h*\mu$. Since $\Lambda=\log*\mu$, every $h$ splits the twin-prime sum exactly as $\sum_{n\le N}\Lambda(n)\Lambda(n+2)=\sum_{n\le N}\Lambda(n)\,g_{\log-h}(n+2)+\sum_{n\le N}\Lambda(n)\,g_h(n+2)$; we call the two sums the \emph{dials} and the \emph{leak}. For $0<c<1/6$, every bounded $\chi$ vanishing on $[1,\infty)$, and the cut $h_N(k)=\log k\cdot\chi\bigl(\log k/(\log(N+2))^{c}\bigr)$, we prove in Lean~4 that the leak is $o(N)$, assuming two statements that enter the theorem as explicit hypotheses: (H1) the shift-$2$ form of the bilinear estimate that Lichtman obtains from his Lemma~6.2 and Propositions~8.2 and~9.1 (arXiv:2611.28392, not refereed), and (H2) Bombieri--Vinogradov for $\mu$ with weight $\tau_4$ (his Lemma~5.4, from Murty--Vatwani). Lichtman states his Theorem~1.2, on $\mu(p+2)$, with the remark that the same method gives it; here the prime variable is handled by Vaughan's identity with the rough M\"obius function, written out and formalized. The dials are formalized in the same development: for these cuts they equal $\SG N+o(N)$ under a long Elliott--Halberstam hypothesis $\EHL(c)$ for primes in the class $-2$ up to level $x\exp(-(\log x)^c/2)$, and for ramp cuts at the Bombieri--Vinogradov level they equal $\SG N+o(N)$ without hypothesis. With a smooth cut profile $\chi$ constructed in Lean from Mathlib's smooth transition function, the two halves give, in Lean: $\EHL(c)$, (H1) and (H2) imply that there are infinitely many twin primes and that $\#\{n\le N:\ n,\,n+2\ \text{prime}\}\cdot\log^2(N+2)\ge(\SG-\eta)N$ for all large $N$. The development has $34$ files and $484$ theorems, contains no \texttt{sorry}, and depends only on the standard axioms. $\EHL(c)$ is a conjecture, and (H1) rests on an unrefereed preprint.
+\end{abstract}
+
+\section{Introduction}
+
+Throughout, $\Lambda$ is the von Mangoldt function, $\mu$ the M\"obius function, $\varphi$ Euler's function, $\tau_4(m)$ the number of ordered factorizations $m=abcd$, $\psi(t;q,a)=\sum_{n\le t,\ n\equiv a\,(q)}\Lambda(n)$, $\logp t=\max(0,\log t)$, and
+\[
+\SG=2\prod_{p>2}\Bigl(1-\frac{1}{(p-1)^2}\Bigr)=1.3203\ldots
+\]
+For $h:\mathbb N\to\mathbb R$ put
+\[
+g_h(m)=\sum_{kd=m}h(k)\,\mu(d),\qquad V_h(N)=\sum_{n=1}^{N}\Lambda(n)\,g_h(n+2).
+\]
+Since $\Lambda=\log*\mu$, for every $h$ and every $N$
+\begin{equation}\label{eq:id}
+\sum_{n=1}^{N}\Lambda(n)\Lambda(n+2)=V_{\log-h}(N)+V_h(N)
+\end{equation}
+(\lean{gemeos\us exato}). We call $V_{\log-h}(N)$ the \emph{dials} and $V_h(N)$ the \emph{leak} of the cut $h$. For $c>0$ and $\chi:\mathbb R\to\mathbb R$ we use the cut
+\begin{equation}\label{eq:cut}
+h_N(k)=\log k\cdot\chi\Bigl(\frac{\log k}{\ell_N}\Bigr),\qquad \ell_N=(\log(N+2))^{c}
+\end{equation}
+(\lean{corteSuave $\chi$ (escala c N)}). If $\chi=0$ on $[1,\infty)$, then $h_N(k)=0$ for $k\ge e^{\ell_N}$, and the leak involves only the rows $k<e^{\ell_N}$:
+$V_{h_N}(N)=\sum_{k<e^{\ell_N}}h_N(k)\sum_{n\le N,\ k\mid n+2}\Lambda(n)\,\mu\bigl((n+2)/k\bigr)$.
+
+\subsection{Results}
+
+The hypotheses $\EHL(c)$, $\Hb(\alpha,\beta,\zeta)$ and $\Hm$ are stated in full in Section~\ref{sec:hyp}. Every statement below is a Lean theorem; its Lean name is given in the heading. A function $f(N)$ is $o(N)$ if for every $\eta>0$ there is $N_0$ with $|f(N)|\le\eta N$ for all $N\ge N_0$.
+
+\begin{theorem}[Leak bound; \lean{vazamento\us pequeno}, \lean{cota\us do\us vazamento}]\label{thm:leak}
+Let $c,\alpha,\beta,\zeta$ be real numbers with $0<c<\alpha$, $2c<\beta-\alpha$, $\beta<1$ and $0<\zeta<1$, and assume $\Hb(\alpha,\beta,\zeta)$ and $\Hm$. Let $\chi:\mathbb R\to\mathbb R$ be bounded with $\chi(s)=0$ for $s\ge1$. Then
+\[
+\sum_{n=1}^{N}\Lambda(n)\,g_{h_N}(n+2)=o(N).
+\]
+In particular, for every $0<c<1/6$ this holds under $\Hb\bigl(c+\delta,\tfrac12-\delta,\tfrac34\bigr)$ and $\Hm$, where $\delta=(1/6-c)/2$.
+\end{theorem}
+
+\begin{theorem}[Dials; \lean{mostradores\us BV}, \lean{mostradoresHL\us suave}]\label{thm:dials}
+\textup{(a)} Without hypothesis: there is $B>0$ such that the ramp $r_Y(k)=\logp(k/Y)$ satisfies
+\[
+\sum_{n=1}^{N}\Lambda(n)\,g_{r_Y}(n+2)=\SG N+o(N),
+\]
+uniformly in $\sqrt{N+2}\,(\log(N+2))^{B}\le Y\le (N+2)/\log(N+2)$.
+
+\textup{(b)} Let $0<c<1$ and assume $\EHL(c)$. Let $\chi$ be twice differentiable on $\mathbb R$ with $\chi''$ continuous, $\chi=1$ on $(-\infty,\tfrac12]$, $\chi=0$ on $[1,\infty)$, and $\chi'(\tfrac12)=\chi'(1)=0$. Then $V_{\log-h_N}(N)=\SG N+o(N)$.
+\end{theorem}
+
+\begin{corollary}[\lean{gemeos\us EHL\us H1\us H2}, \lean{contagem\us EHL\us H1\us H2}]\label{cor:twins}
+Let $0<c<1/6$ and $\delta=(1/6-c)/2$, and assume $\EHL(c)$, $\Hb\bigl(c+\delta,\tfrac12-\delta,\tfrac34\bigr)$ and $\Hm$. Then:
+\begin{enumerate}
+\item for every $M$ there is a prime $p\ge M$ such that $p+2$ is prime;
+\item for every $\eta>0$ and all large $N$,
+\[
+\#\{n\le N:\ n \text{ and } n+2 \text{ are prime}\}\cdot\log^2(N+2)\ \ge\ (\SG-\eta)\,N.
+\]
+\end{enumerate}
+\end{corollary}
+
+\begin{remark}\label{rem:status}
+(a) Under $\EHL(c)$, the Lean theorem \lean{gemeos\us suave\us sse} states that $V_{h_N}(N)=o(N)$ if and only if $\sum_{n\le N}\Lambda(n)\Lambda(n+2)=\SG N+o(N)$. Applied to Theorem~\ref{thm:leak} it gives this asymptotic under the hypotheses of Corollary~\ref{cor:twins}; this one-line combination is not a separate declaration in the files.
+
+(b) Corollary~\ref{cor:twins} uses the profile
+\[
+\chi_0(s)=1-S\bigl(4s-\tfrac52\bigr),
+\]
+where $S$ is Mathlib's \lean{Real.smoothTransition}, which is $C^\infty$ with $S=0$ on $(-\infty,0]$ and $S=1$ on $[1,\infty)$ (\lean{chiCorte}). Then $\chi_0=1$ on $(-\infty,\frac58]$ and $\chi_0=0$ on $[\frac78,\infty)$, so $\chi_0$ is constant near $\frac12$ and near $1$. Lean proves that $\chi_0$ has all the properties required in Theorem~\ref{thm:dials}(b), with $\chi'=\operatorname{deriv}\chi_0$ and $\chi''=\operatorname{deriv}(\operatorname{deriv}\chi_0)$ (\lean{chiCorte\us um}, \lean{chiCorte\us zero}, \lean{chiCorte\us deriv1}, \lean{chiCorte\us deriv2}, \lean{chiCorte\us cont2}, \lean{chiCorte\us d12}, \lean{chiCorte\us d1}). The versions of Corollary~\ref{cor:twins} for an arbitrary $\chi$ as in Theorem~\ref{thm:dials}(b) are \lean{gemeos\us da\us cota} and \lean{contagem\us da\us cota}.
+\end{remark}
+
+\subsection{Context}
+
+\paragraph{Previous records.} This note follows twenty Zenodo records of the author on the twin-prime problem: Papers~1--16 (two records carry the number~13) \cite{P1,P2,P3,P4,P5,P6,P7,P8,P9,P10,P11,P12,P13a,P13b,P14,P15,P16}, two records on Gilbreath's conjecture \cite{G1,G2}, and a reduction on the primorial wheel \cite{H}. They follow several lines: sieve structure and parity obstructions \cite{P1,P3}; prime-detecting quasimodular forms \cite{P2,P5,P6,P13a}; a discrete twin-prime Dirac operator \cite{P7,P11,P12,P14}; twin-prime Frey curves and $2$-Selmer groups \cite{P9,P10,P11,P13b,P16}; Lichtman's methods \cite{P8,P11}; Kloosterman moments in Lean and twin primes on base-$10$ strips \cite{P4}; the primorial wheel, where twin primes in $(z,z^2)$ are reduced to two lemmas \cite{H}, Lemma~A is proved and Lemma~B is proved for $\theta<1/2$ \cite{P15}; and Gilbreath's conjecture \cite{G1,G2}. One record is used here directly: \cite[Theorem~2]{P11} proves, conditionally on Lichtman's framework adapted to the shift~$2$, equidistribution of the root number of the twin-prime Frey curves over the $n\le X$ in a fixed odd class modulo~$8$ with $n(n+2)$ squarefree and all prime factors of $n(n+2)$ above $\exp((\log X)^{\gamma})$, $\gamma<1/2$; and \cite[Section~3]{P11} contains the transfer of \cite[Sections~6, 8 and~11]{Li} from the shift~$1$ to the shift~$2$. That theorem has two rough arms; the leak bound has one prime arm, $\Lambda(n)$, and the leak weight $g_h(n+2)$.
+
+\paragraph{The line of this note.} The identity \eqref{eq:id} was introduced in the project in an unpublished working note of November~25, 2026, together with a paper deduction of the leak bound from Lichtman's method and the deduction of twin primes from the leak bound and a long Elliott--Halberstam hypothesis; the exact identities were formalized then. On December~4, 2026 the project took the architecture of Murty and Vatwani \cite{MV17} as its target among its conditional chains. An unpublished Lean file of that date proves that, for any cut, if the dials equal $aN+o(N)$ and the leak restricted to the $n$ with $n+2$ outside a set $\mathcal U$ is $o(N)$, then a fixed saving on the leak restricted to $n+2\in\mathcal U$ is equivalent to a positive density of twin primes (\lean{passo2\us sse\us gemeos}). With the cut at $\sqrt N$ and $\mathcal U$ the rough integers, the remaining step is therefore equivalent to the twin-prime statement. The cut \eqref{eq:cut} is placed at $y=\exp((\log N)^c)$ instead. Theorem~\ref{thm:leak} shows that the whole leak is then $o(N)$, so $\mathcal U$ can be taken empty; the dials then need primes in the class $-2$ up to level $x\exp(-(\log x)^c/2)$, which is $\EHL(c)$. On December~12, 2026 both halves were formalized: the dials (folder \texttt{eh\_longa}) and the leak (folder \texttt{cota\_vazamento}). This note reports the two folders.
+
+\paragraph{Literature on the same architecture.} Murty and Vatwani \cite[Theorem~1.1]{MV17} prove that if $\mathrm{EH}_\Lambda(x^{\theta}(\log x)^{C})$ and $\mathrm{EH}_{\mu_h}(x^{1-\theta})$ hold for some fixed $\theta<1$, then the Hardy--Littlewood asymptotic $\sum_{n\le x}\Lambda(n)\Lambda(n+h)\sim\SG(h)x$ \cite{HL23} is equivalent to $\sum_{n\le x}\Lambda(n)\mu(n+h)=o(x)$, and $\sum_{n\le x}\Lambda(n)\Lambda(n+h)\ge(1-o(1))\SG(h)(1-\mathcal A_h)x$ with an explicit $\mathcal A_h<1$, which for $h=2$ gives infinitely many twin primes; they remark that their proof works with both hypotheses restricted to the class $n\equiv-h\pmod q$. The present chain has the same structure with $\theta\to1$: the dials take the role of $\mathrm{EH}_\Lambda$, and the leak $\sum_{k<y}h_N(k)\sum_{n\le N,\ k\mid n+2}\Lambda(n)\mu((n+2)/k)$, which involves only the moduli $k<y$, takes the role of $\mathrm{EH}_{\mu_2}$. Preobrazhenski\u{\i} and Preobrazhenskaya \cite[Conjecture~1]{PP} state a generalized Elliott--Halberstam conjecture $\mathrm{GEH}(D)$ for convolutions $\alpha\star\beta$ at level $D=x^{1-\varepsilon(x)}$, call GEH the assertion that it holds for all $\varepsilon(x)$ with $(\log x)^{-(1-\delta)}\le\varepsilon(x)<1$ and some fixed $0<\delta<1$, and note that \cite{FGHM91} excludes $\varepsilon(x)\le(A-\delta)(\log\log x)^2/((\log x)(\log\log\log x))$; they also state a two-point correlation conjecture (their Conjecture~2) which, they remark, for $0\le\kappa_1<\kappa_2$ ``essentially implies the twin prime conjecture in view of the results of Bombieri''. $\EHL(c)$ has level $x\exp(-(\log x)^c/2)=x^{1-\varepsilon(x)}$ with $\varepsilon(x)=\tfrac12(\log x)^{c-1}$, for $\Lambda$ in the class $-2$ only. The parity input comes from Lichtman \cite{Li}, who proves $\sum_{n\le x}\mu(n)\mu(n+1)\ll_\varepsilon x(\log x)^{-1+\varepsilon}$ and states $\sum_{p\le X}\mu(p+2)\ll_\varepsilon\pi(X)(\log X)^{-1/2+\varepsilon}$.
+
+\section{The hypotheses}\label{sec:hyp}
+
+\subsection{Long Elliott--Halberstam in the class \texorpdfstring{$-2$}{-2}}
+For $x\ge2$ and $q\ge1$ let $E(x;q)=\sup_{2\le t\le x}\bigl|\psi(t;q,-2)-t/\varphi(q)\bigr|$ (\lean{erroClasse}).
+
+\begin{definition}[$\EHL(c)$; \lean{EHLonga c}]
+There are $C$ and $X_0$ such that for every $x\ge X_0$
+\[
+\sum_{\substack{q\le x\exp(-(\log x)^c/2)\\ q\ \mathrm{odd}}}E(x;q)\ \le\ \frac{C\,x}{(\log x)^2}.
+\]
+\end{definition}
+
+This is the Bombieri--Vinogradov inequality \cite{Bo65,Vi65} in the class $-2$, with error $x(\log x)^{-2}$ and with the level $\sqrt{x}(\log x)^{-B}$ replaced by $x\exp(-(\log x)^c/2)$; it is a conjecture in the direction of Elliott and Halberstam \cite{EH70}. The formal Bombieri--Vinogradov theorem of PaperLib \cite{DM}, \lean{Chebyshev.exists\us bombieri\us vinogradov\us psiIntMod}, gives the same inequality at level $\sqrt x(\log x)^{-B}$; Theorem~\ref{thm:dials}(a) uses it.
+
+\subsection{The bilinear hypothesis \texorpdfstring{$\Hb$}{H1}}
+Fix $\alpha,\beta,\zeta$. At scale $x$, with $L=\log x$, put, following \cite[Sections~3--4]{Li},
+\[
+\lambda_j=2^{j-1}L^{\alpha},\quad \mathcal P_j=\{p\ \text{prime}:\ e^{\lambda_j}<p\le e^{2\lambda_j}\},\quad B(x)=\Bigl\lfloor\frac{(\beta-\alpha)\log\log x}{\log 2}\Bigr\rfloor,\quad z=\exp(L^{\zeta}),
+\]
+let $R_z(n)=1$ if $n\ge1$ and every prime factor of $n$ exceeds $z$, $R_z(n)=0$ otherwise, and $\nu=\mu R_z$ (\lean{lam}, \lean{Pint}, \lean{nB}, \lean{zz}, \lean{Rz}, \lean{nuZ}). For $J\subseteq\{1,\dots,B(x)\}$ let $\mathcal A_J$ be the set of choices $f$ of one prime $f(j)\in\mathcal P_j$ for each $j\in J$, and $a_f=\prod_{j\in J}f(j)$ (\lean{Afam}, \lean{aProd}). For $\eta:\mathbb R\to\mathbb R$, $Y>0$, integer intervals $I_1=(u_1,v_1]$, $I_2=(u_2,v_2]$ and $b:\mathbb N\to\mathbb R$ put (\lean{SY})
+\[
+S_Y(q)=\sum_{f\in\mathcal A_J}\ \sum_{m\in I_1}\ \sum_{\substack{n\in I_2\\ mn+2=a_fq}}\eta(a_f/Y)\,\nu(m)\,b(n).
+\]
+
+\begin{definition}[$\Hb(\alpha,\beta,\zeta)$; \lean{BilinearLichtman $\alpha$ $\beta$ $\zeta$}]
+There is $\eta:\mathbb R\to\mathbb R$ with $\eta\ge0$, $\eta(t)=0$ for $t\notin[1,4]$, and $\sum_{j\in\mathbb Z}\eta(a/2^j)=1$ for every $a>0$, such that for all $A,\delta,C>0$ there are $k\ge1$, $K\ge0$ and $x_0$ with the following property. For every $x\ge x_0$, every $J\subseteq\{1,\dots,B(x)\}$ with $|J|=k$ and $j'\ge j+3$ whenever $j<j'$ in $J$, all real $M,N\ge x^{\delta}$ with $x/4\le MN\le3x$, all $I_1\subseteq(M,2M]$ and $I_2\subseteq(N,2N]$, every $b$ with $|b(n)|\le(\log x)^C$, and every $j\in\mathbb Z$,
+\[
+\sum_{q=1}^{\lfloor4MN\rfloor+2}S_{2^j}(q)^2\ \le\ K\,MN\,2^{j}\,(\log x)^{-A}.
+\]
+\end{definition}
+
+\emph{Source.} With $mn+1$ in place of $mn+2$ and $\alpha_m=\mu(m)R_z(m)m^{iv}w(m)$ in place of $\nu(m)$, the left side is the sum $\mathcal S_Y=\sum_q|S_Y(q)|^2$ of \cite[(6.11)]{Li}, and the inequality is the bound $\mathcal S_Y\ll_A XYL^{-A}$ ($X=MN$, $Y=2^j$) that \cite{Li} obtains from Lemma~6.2 (pairs $a,b$ sharing a chosen prime) and Propositions~8.2 and~9.1 (major and minor arcs); see the proof of \cite[Proposition~7.1]{Li}. Here $v=0$ and $w=1$. The transfer of \cite[Sections~6, 8 and~11]{Li} from the shift~$1$ to the shift~$2$ is written in \cite[Section~3]{P11}. \cite[(3.1)]{Li} requires $0<\alpha<\beta<1/2$ and $\beta<\zeta<1$, and \cite[(3.3)]{Li} requires active intervals with $\lambda_{i+1}\ge r\lambda_i$ for some $r>19/3$. The parameters $(c+\delta,\frac12-\delta,\frac34)$ of Theorem~\ref{thm:leak} satisfy (3.1), and index gaps $\ge3$ give $\lambda_{j'}/\lambda_j\ge8$. The identification of $\Hb$ with these estimates of \cite{Li} is a reading of the source and is not formalized; \cite{Li} has not been refereed.
+
+\subsection{Bombieri--Vinogradov for \texorpdfstring{$\mu$}{mu}: \texorpdfstring{$\Hm$}{H2}}
+
+\begin{definition}[$\Hm$; \lean{BVMoebius}]
+For every $A>0$ there are $B>0$ and $K\ge0$ such that for every $Y\ge2$, every $Q\le Y^{1/2}(\log Y)^{-B}$, and all maps $a,t:\mathbb N\to\mathbb N$ with $t(q)\le Y$,
+\[
+\sum_{q\le Q}\tau_4(q)\,\Bigl|\sum_{\substack{1\le n\le t(q)\\ n\equiv a(q)\ (\mathrm{mod}\ q)}}\mu(n)\Bigr|\ \le\ K\,Y(\log Y)^{-A}.
+\]
+\end{definition}
+
+\emph{Source.} \cite[Lemma~5.4]{Li} states $\sum_{q\le Q}\tau_4(q)E_\mu(Y;q)\ll_A Y(\log Y)^{-A}$ for $Q\le Y^{1/2}(\log Y)^{-B(A)}$, where $E_\mu(Y;q)=\max_{a}\max_{t\le Y}|\sum_{n\le t,\ n\equiv a\,(q)}\mu(n)|$; $\Hm$ is this inequality for particular choices of $a$ and $t$. \cite{Li} derives Lemma~5.4 from \cite[Proposition~3]{MV18} and the divisor bound.
+
+\section{Proof of Theorem~\ref{thm:leak}}\label{sec:proof}
+
+Lichtman's Theorem~1.2 ($\sum_{p\le X}\mu(p+2)\ll_\varepsilon\pi(X)(\log X)^{-1/2+\varepsilon}$) is stated in \cite{Li} with the sentence that ``the same proof method also establishes'' it; the proof written in \cite{Li} is that of his Theorem~1.1, on $\mu(n)\mu(n+1)$, with the dependency diagram \cite[Figure~1]{Li}. We follow \cite[Sections~4--7]{Li} with two changes: $\mu(n+1)$ is replaced by $g_h(n+2)$, and $\mu(n)$ by $\Lambda(n)$, which is decomposed by Vaughan's identity \cite{Va77} with the rough M\"obius function. Each step is a Lean theorem, named in parentheses.
+
+\paragraph{Step 1: the leak weight at large primes.} Let $h(k)=0$ for $k\ge Y$. If $p\ge Y$ is prime and $p\nmid v$, then $g_h(pv)=-g_h(v)$ (\lean{gV\us mul\us primo}); hence $g_h\bigl((\prod S)w\bigr)=(-1)^{|S|}g_h(w)$ for a set $S$ of primes $\ge Y$ not dividing $w$ (\lean{gV\us extrai}). If $|h|\le H_m$, then $|g_h(m)|\le H_m\,\#\{k\mid m:\ k<Y\}$ (\lean{abs\us gV\us le}). For the cut \eqref{eq:cut} on a block $(A,2A]$ with $A^2\ge N+2$ one has $Y=e^{\ell_N}\le\exp(3(\log A)^c)$ (\lean{escala\us le}); since $c<\alpha$, every prime of every $\mathcal P_j$ exceeds $e^{(\log A)^{\alpha}}>Y$ for large $A$. This is where $c<\alpha$ is used.
+
+\paragraph{Step 2: patterns and the Ramar\'e identity.} For $H\subseteq\{1,\dots,B\}$ let $\psi_H(N)=\prod_{j\in H}u_j(N)\prod_{j\notin H}(1-u_j(N))$, where $u_j(N)=1$ if some prime of $\mathcal P_j$ divides $N$ and $u_j(N)=0$ otherwise; then $\sum_H\psi_H=1$ (\lean{soma\us padroes}). A pattern $H$ is \emph{typical} if some residue class modulo~$3$ contains at least $k$ elements of $H$; this gives $k$ active intervals with index gaps $\ge3$, as in \cite[(4.4)]{Li}. By Step~1, the identity \cite[(6.4)--(6.5), Lemma~6.1]{Li} holds with $g_h$ in place of $\mu$: if $\Phi$ is a passive factor unchanged by active primes and no active prime divides $v$ twice, then
+\[
+g_h(v)\prod_{j\in J}u_j(v)\,\Phi(v)=(-1)^{|J|}\sum_{f:\ a_f\mid v}c\Bigl(\frac{v}{a_f}\Bigr),\qquad c(q)=\frac{g_h(q)\,\Phi(q)}{\prod_{j\in J}(\omega_j(q)+1)},
+\]
+with $\omega_j(q)$ the number of primes of $\mathcal P_j$ dividing $q$ (\lean{ramare\us bom}); and $\bigl|\sum_{f}c(v/a_f)\bigr|\le H_m\,\#\{k\mid v:\ k<Y\}$ when $|\Phi|\le1$ (\lean{ramare\us cota}).
+
+\paragraph{Step 3: Vaughan's identity with the rough M\"obius function.} Let $\Lambda_z=\Lambda R_z$ and $\nu=\mu R_z$ as in \cite[(3.2)]{Li}. Then $\nu*R_z=\mathbf 1_{\{1\}}$ and $\Lambda_z=\nu*(\log\cdot R_z)$ (\lean{nuZ\us mul\us Rz}, \lean{LamZ\us eq}), and for every $W$
+\[
+\Lambda_z=\Lambda_{\le}+a*(\log\cdot R_z)-a*\Lambda_{\le}*R_z+b*\Lambda_{>}*R_z,
+\]
+where $a=\nu\mathbf 1_{\le W}$, $b=\nu\mathbf 1_{>W}$, $\Lambda_{\le}=\Lambda_z\mathbf 1_{\le W}$ and $\Lambda_>=\Lambda_z\mathbf 1_{>W}$ (\lean{vaughan}; on $n>W$, \lean{vaughan\us bloco}). For $n>z$, $\Lambda(n)-\Lambda_z(n)$ vanishes on primes and is at most $\Lambda(n)$ in absolute value on the other $n$ (\lean{Lam\us sub\us LamZ\us le}).
+
+\paragraph{Step 4: decomposition of a block.} Let $E=\sum_{H\ \text{not typical}}\psi_H$ and $T=1-E$ (\lean{tipT\us add\us excep}). For each block $(A,2A]$, with all sums over $A<n\le2A$ (\lean{bloco\us decomp}),
+\begin{multline*}
+\sum\Lambda(n)g(n+2)=\sum\Lambda(n)g(n+2)E(n+2)+\sum(\Lambda-\Lambda_z)(n)\,g(n+2)T(n+2)\\
++\sum_{H\ \text{typical}}\sum\bigl[(a*\log R_z)(n)-(a*\Lambda_{\le}*R_z)(n)+(b*\Lambda_>*R_z)(n)\bigr]\,g(n+2)\,\psi_H(n+2).
+\end{multline*}
+The second sum is at most $H_m\lfloor Y\rfloor\cdot2\sqrt{2A}\,\log(2A)$ (\lean{cota\us np}).
+
+\paragraph{Step 5: Type II.} In the term with $b*\Lambda_>*R_z$ the variable $m>W$ carries $\nu(m)$, and the other variable carries a coefficient bounded by $(\log x)^2$. For a typical pattern, the identity of Step~2 and the exchange of sums \cite[(6.8)--(6.9)]{Li} (\lean{troca\us ramare}) write the sum as $\sum_q c(q)\sum_{f,m,n:\ mn+2=a_fq}(\cdots)$; after a dyadic partition in $m$ and $n$ and the partition $\eta$ in $a_f$, Cauchy--Schwarz in $q$ \cite[(6.10)]{Li} reduces each box to $\sum_qS_{2^j}(q)^2$ for $j$ in a range $[-2,j_{\max}]$, which $\Hb$ bounds (\lean{caixa\us bilinear}, \lean{tipoII\us padrao}, \lean{TII\us H}).
+
+\paragraph{Step 6: Type I.} In the terms with $a*(\log\cdot R_z)$ and $a*\Lambda_{\le}*R_z$, the coefficient $a$ is supported on $m\le W$. The pattern indicator is expanded by Bonferroni's inequalities truncated at level $R$ (\lean{bonferroni}, \lean{esymm\us le}); the divisibility conditions become a single residue class (\lean{classe\us unica}) whose moduli occur with multiplicity at most $\tau_4$ (\lean{card\us le\us tau4}), so that $\Hm$ applies (\lean{aplica\us BV}); the weight $\log n$ is removed by partial summation (\lean{abel\us log}, \lean{TI\us S}). This gives the uniform Type~I bound \lean{TI\us cota} and its block form \lean{TI\us H}, under the level condition $2W_0^2z^RP_{\max}^R\le\sqrt{A/Y}\,(\log 3A)^{-B_2}$, verified for the chosen parameters in \lean{nivel\us TI}.
+
+\paragraph{Step 7: exceptional integers.} If $H$ is not typical then $|H|<3k$ (\lean{card\us nao\us tipico}), so there are at most $(3k+1)(B+1)^{3k}$ such patterns. For each, $|g(n+2)|\le H_m\,\#\{d\mid n+2:\ d<Y\}$ (Step~1), and an upper-bound sieve on the intervals outside $H$, the version for shifted primes of \cite[Lemma~4.1]{Li}, reduces the count to primes $n\equiv-2$ modulo $d\prod T'$ (\lean{crivo\us superior}); the sieve weight is bounded by an alternating sum truncated at level $R$, with a tail at most $4s^{R+1}/(R+1)!$, where $s$ is the sum of the local densities (\lean{alternada\us le}). The formal Bombieri--Vinogradov theorem for primes of PaperLib controls the errors (\lean{psi\us bloco}, \lean{exc\us bv}); Mertens' theorem \cite{Me1874}, in the explicit form of PaperLib, gives $\sum_{p\in\mathcal P_j}1/p\ge\log2-30/\lambda_j$ (\lean{soma\us inv\us Pint}); and $\sum_{d\le Y}1/\varphi(d)\le12(\log Y+1)$. The result (\lean{exc\us total}) is
+\begin{multline*}
+\Bigl|\sum_{A<n\le2A}\Lambda(n)g(n+2)E(n+2)\Bigr|\le H_m(3k+1)(B+1)^{3k}\Bigl(\lfloor Y\rfloor\log2A+4E_{\mathrm{BV}}\\
++12A(\log\lfloor Y\rfloor+1)\Bigl(\frac{e\,2^{3k}}{2^{B}}+\frac{4(62B)^{R+1}}{(R+1)!}\Bigr)\Bigr),
+\end{multline*}
+with $E_{\mathrm{BV}}$ a Bombieri--Vinogradov sum for primes. Since $H_m\asymp(\log A)^c$, $\log Y\asymp(\log A)^c$ and $2^{-B}\asymp(\log A)^{-(\beta-\alpha)}$, the main term is $A(\log A)^{2c-(\beta-\alpha)+o(1)}$. This is where $2c<\beta-\alpha$ is used; together with $\alpha>c$ and $\beta<1/2$ it gives $c<1/6$.
+
+\paragraph{Step 8: the block bound.} Steps~4--7 give an explicit bound for $|\sum_{A<n\le2A}\Lambda(n)g_h(n+2)|$ (\lean{bloco\us cota}). With $u=\log A$ the parameters are $W_0=\lfloor e^{u/50}\rfloor$, $P=\lfloor u^{10}\rfloor$, $R=\lfloor u^{\kappa}\rfloor$ with $\kappa=(1-\max(\beta,\zeta))/2$, $P_{\max}=\exp(u^{\beta})$, $P_{\mathrm{low}}=\exp(u^{\alpha})$ and $j_{\max}=\lceil2ku^{\beta}\rceil$. Each of the fifteen terms of the bound is at most one of $CAu^{-a}$ ($a>0$), $CAu^{p}\exp(-u^{\kappa})$, $Cu^{p}\exp(\theta u+Du^{\gamma})$ ($\theta<1$, $\gamma<1$), and each of these is $o(A)$ (\lean{rhs\us le}, \lean{Peq\us Ktot}). The result is \lean{bloco\us eps}: for every $\varepsilon>0$ and all large $A$, uniformly in $h$, $Y$, $H_m$ with $h(k)=0$ for $k\ge Y$, $|h|\le H_m$, $1\le Y\le\exp(3(\log A)^c)$ and $H_m\le3(|M|+1)(\log A)^c$,
+\[
+\Bigl|\sum_{A<n\le2A}\Lambda(n)\,g_h(n+2)\Bigr|\le\varepsilon A.
+\]
+
+\paragraph{Step 9: dyadic summation.} Let $|\chi|\le M$. The blocks $(A,2A]$ with $A\ge A_*=A_0+3+\lceil\sqrt{N+2}\,\rceil$ satisfy $A^2\ge N+2$, hence $\ell_N\le3(\log A)^c$ (\lean{escala\us le}), and \lean{bloco\us eps} applies to $h_N$ with $Y=e^{\ell_N}$ and $H_m=|M|\ell_N$. The initial segment $n<2A_*$ and the $O(\log N)$ points left over by the dyadic splitting are bounded pointwise by $\log N\cdot|M|\ell_N\lfloor e^{\ell_N}\rfloor$ (\lean{abs\us gV\us floor}), which is $o(N)$ in total (\lean{Peq\us restoD}). The induction over blocks is \lean{diadico}. This proves Theorem~\ref{thm:leak}.
+
+\section{The dials and the twin-prime corollaries}\label{sec:dials}
+
+For the ramp, $g_{r_Y}(m)=\sum_{d\mid m,\ d\le m/Y}\mu(d)\log\frac{m}{dY}$, and exchanging sums (\lean{mostr\us troca}),
+\[
+\sum_{n\le N}\Lambda(n)\,g_{r_Y}(n+2)=\sum_{d\le N+2}\mu(d)\sum_{\substack{n\le N\\ n\equiv-2\ (\mathrm{mod}\ d)}}\Lambda(n)\,\logp\frac{n+2}{dY}.
+\]
+Summation by parts in the class $-2$ modulo $d$ (\lean{classe\us por\us partes}) replaces the inner sum by its expected value, with an error controlled by $E(N+2;d)$; this gives the main term $\sum_{n\le N}F\bigl((n+2)/Y\bigr)$ with $F(w)=\sum_{d\le w,\ d\ \mathrm{odd}}\frac{\mu(d)}{\varphi(d)}\log\frac wd$, an error at most $2\log(N+3)\sum_{d\le(N+2)/Y,\ d\ \mathrm{odd}}E(N+2;d)$, and a term at most $\frac{N+2}{Y}\log N\log(N+3)$ (\lean{nucleo}). Then $F(w)\to\SG$ (\lean{FaS\us tendsto}): its proof reduces to $\sum_{n\le u}\frac{\mu(n)}{n}\log\frac un\to1$ (\lean{F1\us tendsto}), which uses $\sum_{m\le K}\mu(m)/m\to0$ from PaperLib (\lean{ArithmeticFunction.tendsto\us sum\us Icc\us moebius\us div\us zero}); $\SG$ is defined as the sum of an absolutely convergent series and identified with the Euler product above (\lean{SS\us eq\us tprod}). With the level of Bombieri--Vinogradov this gives Theorem~\ref{thm:dials}(a); with $\EHL(c)$ it gives the same for $e^{\ell_N/2}\le Y\le e^{\ell_N}$, uniformly in $Y$ (\lean{mostradores\us EH\us longa}). For $\chi$ as in Theorem~\ref{thm:dials}(b) and $\rho(s)=-2\chi'(s)-s\chi''(s)$, for $\ell>0$ and $k\ge1$,
+\[
+\log k\,\Bigl(1-\chi\Bigl(\frac{\log k}{\ell}\Bigr)\Bigr)=\int_{1/2}^{1}\rho(s)\,r_{e^{s\ell}}(k)\,ds,\qquad \int_{1/2}^{1}\rho(s)\,ds=1
+\]
+(\lean{peso\us de\us chi}, \lean{int\us rho\us chi}). So the dial weight of $h_N$ is a mixture of ramps, and Theorem~\ref{thm:dials}(b) follows (\lean{mostradoresHL\us suave}); only the limit $F\to\SG$ is used, not a rate.
+
+\emph{Twin primes.} If the dials are $\SG N+o(N)$ and the leak is at least $-o(N)$, then \eqref{eq:id} gives $\sum_{n\le N}\Lambda(n)\Lambda(n+2)\ge(\SG-\eta)N$ for large $N$ (\lean{gemeos\us de\us vaz}). Prime powers contribute at most $4\sqrt{N+2}\,\log^2(N+2)$ (\lean{soma\us gemeos\us le}), which gives infinitely many twin primes (\lean{infinitos\us de\us cota\us inferior}) and the count (\lean{contagem\us de\us vaz}). For an arbitrary $\chi$ as in Theorem~\ref{thm:dials}(b), \lean{gemeos\us da\us cota} and \lean{contagem\us da\us cota} are \lean{infinitos\us gemeos\us suave} and \lean{contagem\us gemeos\us suave} with the lower bound on the leak supplied by Theorem~\ref{thm:leak} (\lean{vaz\us por\us baixo}, \lean{chi\us limitada}); Corollary~\ref{cor:twins} applies them to $\chi=\chi_0$ of Remark~\ref{rem:status}(b) (\lean{gemeos\us EHL\us H1\us H2}, \lean{contagem\us EHL\us H1\us H2}).
+
+\section{Formal verification}\label{sec:lean}
+
+The toolchain is Lean~4 \texttt{v4.36.0} \cite{dMU21} with Mathlib \cite{mathlib} (commit \texttt{fc4f59e}) and PaperLib \cite{DM} (repository \texttt{google-deepmind/formal-papers}, commit \texttt{73c76b4}).
+
+\begin{center}\small
+\begin{tabular}{@{}llrrrp{4.4cm}@{}}
+\toprule
+Folder & Namespace & Files & Lines & Theorems & Content\\
+\midrule
+\texttt{eh\_longa} & \texttt{MostradoresEHLonga} & 5 & $3\,121$ & 151 & identity \eqref{eq:id}, $F\to\SG$, Euler product, $\EHL(c)$, Theorem~\ref{thm:dials}, twin-prime deductions\\
+\texttt{cota\_vazamento} & \texttt{CotaDoVazamento} & 29 & $9\,370$ & 333 & $\Hb$, $\Hm$, Theorem~\ref{thm:leak}, the profile $\chi_0$, Corollary~\ref{cor:twins}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+All $34$ files were compiled in import order, each with return code~$0$. The logs (\texttt{log\us compilacao.txt}, \texttt{compila\us final.log}, \texttt{compila\us chi.log}) contain $152$ outputs of \texttt{\#print axioms} ($40$, $102$ and $10$), each reporting exactly \texttt{[propext, Classical.choice, Quot.sound]}. The sources contain no \texttt{sorry} and no \texttt{axiom} declaration. The compiler reports linter warnings in the $28$ files of \texttt{compila\us final.log} (unused variable names, two unused \texttt{simp} arguments, one unreachable tactic) and none in \texttt{eh\_longa} or in \texttt{VazamentoChi.lean}, the file of $\chi_0$ and Corollary~\ref{cor:twins}. $\EHL(c)$, $\Hb$ and $\Hm$ are Lean propositions (\lean{EHLonga}, \lean{BilinearLichtman}, \lean{BVMoebius}) that appear as explicit hypotheses of the theorems; they are not axioms.
+
+{\sloppy Library theorems used in the proofs:
+\begin{itemize}
+\item PaperLib: \lean{Chebyshev.exists\us bombieri\us vinogradov\us psiIntMod} (Bombieri--Vinogradov for primes; $\psi(t;q,a)$ is \lean{Chebyshev.psiIntMod});
+\item PaperLib: \lean{NumberTheory.\allowbreak TuranKubilius.\allowbreak abs\us sum\us primesLE\us inv\us sub\us log\us log\us sub\us meisselMertensConstant\us le} (explicit Mertens);
+\item PaperLib: \lean{ArithmeticFunction.\allowbreak tendsto\us sum\us Icc\us moebius\us div\us zero} ($\sum_{m\le K}\mu(m)/m\to0$) and \lean{Nat.sum\us Icc\us inv\us totient\us le} ($\sum_{d\le K}1/\varphi(d)$);
+\item Mathlib: \lean{ArithmeticFunction.\allowbreak log\us mul\us moebius\us eq\us vonMangoldt} ($\Lambda=\log*\mu$) and \lean{Chebyshev.psi\us sub\us theta\us le};
+\item Mathlib, for $\chi_0$: \lean{Real.smoothTransition} with \lean{Real.smoothTransition.contDiff}, \lean{Real.smoothTransition.zero\us of\us nonpos}, \lean{Real.smoothTransition.one\us of\us one\us le}; \lean{contDiff\us infty\us iff\us deriv}; \lean{Filter.EventuallyEq.deriv\us eq}.
+\end{itemize}
+\par}
+
+To reproduce, in a Lake project with the toolchain above, build the PaperLib modules once (\texttt{lake build +PaperLib.NumberTheory.LSeries.MoebiusDirichlet}) and compile the files of each folder in the order listed in its \texttt{LEIA\_PRIMEIRO.md} with the script \texttt{compila.sh}, which writes each file as a module so the next one can import it.
+
+The definitions of \texttt{eh\_longa} were also checked against an independent Python implementation at $N=10^6$ (\texttt{confere\_enunciados.py}): identity \eqref{eq:id} holds to relative error $1.2\cdot10^{-15}$, and for the ramp at $Y=N^{0.6}$ the dials equal $1.3553\,N$ against $\sum_{n\le N}F((n+2)/Y)=1.3566\,N$.
+
+\section{What is proved and what is assumed}\label{sec:status}
+
+\begin{center}
+\begin{tabular}{@{}p{4.9cm}p{4.8cm}p{5.4cm}@{}}
+\toprule
+Statement & Hypotheses & Lean theorem\\
+\midrule
+Identity \eqref{eq:id} & none & \lean{gemeos\us exato}\\
+Theorem~\ref{thm:dials}(a), ramp dials & none & \lean{mostradores\us BV}\\
+Theorem~\ref{thm:dials}(b), smooth dials & $\EHL(c)$, $0<c<1$ & \lean{mostradoresHL\us suave}\\
+Theorem~\ref{thm:leak}, leak bound & $\Hb$, $\Hm$ & \lean{vazamento\us pequeno}, \lean{cota\us do\us vazamento}\\
+Profile $\chi_0$ of Remark~\ref{rem:status}(b) & none & \lean{chiCorte\us um}, \lean{chiCorte\us zero}, \lean{chiCorte\us deriv1}, \lean{chiCorte\us deriv2}, \lean{chiCorte\us cont2}, \lean{chiCorte\us d12}, \lean{chiCorte\us d1}\\
+Corollary~\ref{cor:twins} & $\EHL(c)$, $\Hb$, $\Hm$, $0<c<1/6$ & \lean{gemeos\us EHL\us H1\us H2}, \lean{contagem\us EHL\us H1\us H2}\\
+\bottomrule
+\end{tabular}
+
+\medskip
+\begin{tabular}{@{}p{2.2cm}p{12.9cm}@{}}
+\toprule
+Hypothesis & Status and source\\
+\midrule
+$\EHL(c)$ & Conjecture. Level of the form of \cite[Conjecture~1]{PP}; Bombieri--Vinogradov gives level $\sqrt x(\log x)^{-B}$.\\
+$\Hb$ & Shift~$1$: from \cite[Lemma~6.2, Propositions~8.2 and~9.1]{Li}, a preprint not yet refereed. Shift~$2$: \cite[Section~3]{P11}. The match with $\Hb$ is a reading of the source.\\
+$\Hm$ & The inequality of \cite[Lemma~5.4]{Li} for particular $a$, $t$; \cite{Li} derives it from \cite[Proposition~3]{MV18}.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{thebibliography}{99}
+
+\bibitem{Bo65} E.~Bombieri, \emph{On the large sieve}, Mathematika \textbf{12} (1965), 201--225.
+
+\bibitem{dMU21} L.~de~Moura and S.~Ullrich, \emph{The Lean~4 theorem prover and programming language}, in: Automated Deduction -- CADE~28, Lecture Notes in Comput.\ Sci.\ \textbf{12699}, Springer, 2021, 625--635.
+
+\bibitem{DM} Google DeepMind, \emph{formal-papers} (Lean library PaperLib), \url{https://github.com/google-deepmind/formal-papers}, commit \texttt{73c76b4} (tag \texttt{v4.36.0}).
+
+\bibitem{EH70} P.~D.~T.~A.~Elliott and H.~Halberstam, \emph{A conjecture in prime number theory}, in: Symposia Mathematica, Vol.~IV (INDAM, Rome, 1968/69), Academic Press, London, 1970, 59--72.
+
+\bibitem{FGHM91} J.~Friedlander, A.~Granville, A.~Hildebrand and H.~Maier, \emph{Oscillation theorems for primes in arithmetic progressions and for sifting functions}, J.\ Amer.\ Math.\ Soc.\ \textbf{4} (1991), 25--86.
+
+\bibitem{HL23} G.~H.~Hardy and J.~E.~Littlewood, \emph{Some problems of `Partitio numerorum'; III: On the expression of a number as a sum of primes}, Acta Math.\ \textbf{44} (1923), 1--70.
+
+\bibitem{Li} J.~D.~Lichtman, \emph{Improved bounds for the binary Chowla conjecture}, arXiv:2611.28392 (2026); cited from the version downloaded on November~29, 2026.
+
+\bibitem{mathlib} The mathlib Community, \emph{The Lean mathematical library}, in: Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP~2020), 367--381; \url{https://github.com/leanprover-community/mathlib4}, commit \texttt{fc4f59e}.
+
+\bibitem{Me1874} F.~Mertens, \emph{Ein Beitrag zur analytischen Zahlentheorie}, J.\ Reine Angew.\ Math.\ \textbf{78} (1874), 46--62.
+
+\bibitem{MV17} M.~R.~Murty and A.~Vatwani, \emph{Twin primes and the parity problem}, J.\ Number Theory \textbf{180} (2017), 643--659.
+
+\bibitem{MV18} M.~R.~Murty and A.~Vatwani, \emph{A remark on a conjecture of Chowla}, J.\ Ramanujan Math.\ Soc.\ \textbf{33} (2018), no.~2, 111--123.
+
+\bibitem{PP} S.~Preobrazhenski\u{\i} and T.~Preobrazhenskaya, \emph{Correlations of the Moebius and Liouville functions and the twin prime conjecture}, arXiv:1405.0682v7 (2022).
+
+\bibitem{Va77} R.~C.~Vaughan, \emph{Sommes trigonom\'etriques sur les nombres premiers}, C.\ R.\ Acad.\ Sci.\ Paris S\'er.\ A \textbf{285} (1977), 981--983.
+
+\bibitem{Vi65} A.~I.~Vinogradov, \emph{The density hypothesis for Dirichlet $L$-series}, Izv.\ Akad.\ Nauk SSSR Ser.\ Mat.\ \textbf{29} (1965), 903--934 (in Russian).
+
+\medskip
+\noindent\emph{Records of the author} (Zenodo; version and date of the record cited).
+
+\bibitem{P1} L.~Arzeno, \emph{Asymptotic $L^2$-Orthogonality of Truncated Liouville Divisor Sums, Spectral Diagonal Constants, and Formally Verified Parity-Barrier Obstructions}, v2.0, 2026-12-02, \href{https://doi.org/10.5281/zenodo.24763856}{doi:10.5281/zenodo.24763856}.
+
+\bibitem{P2} L.~Arzeno, \emph{A Formally Verified Polynomial Floor for Prime-Detecting Quasimodular Forms, Eisenstein $s=1/2$ Horocycle Signatures, and the Twin-Prime Detector $G(q)=(1+q^2)R(q)$}, v2.0, 2026-12-02, \href{https://doi.org/10.5281/zenodo.24763866}{doi:10.5281/zenodo.24763866}.
+
+\bibitem{P3} L.~Arzeno, \emph{Minimal Realization, Finite-State Unrealizability, and Spectral Dichotomy of the Sieve of Eratosthenes}, v2.0, 2026-12-02, \href{https://doi.org/10.5281/zenodo.24763871}{doi:10.5281/zenodo.24763871}.
+
+\bibitem{P4} L.~Arzeno, \emph{Formally Verified Kloosterman Moments in Lean~4, Four-Level Clement Quantization, and Provable Twin Primes on Base-$10$ Strips $k\cdot10^N\pm1$}, v2.0, 2026-12-02, \href{https://doi.org/10.5281/zenodo.24763872}{doi:10.5281/zenodo.24763872}.
+
+\bibitem{P5} L.~Arzeno, \emph{A Universal Polynomial Floor and Prime-Square Trichotomy for the Prime-Detecting Quasimodular Family $f_{k,\ell}$ (Formally Verified in Lean~4)}, v2.0, 2026-12-02, \href{https://doi.org/10.5281/zenodo.24763873}{doi:10.5281/zenodo.24763873}.
+
+\bibitem{P6} L.~Arzeno, \emph{Primorial-Blocked Quasimodular Zeros, Asymptotic Phase Horizons, and an Unconditional Band Gap for the Prime Detector $r(p+2)$ via Wu's Double Sieve}, v2.0, 2026-12-02, \href{https://doi.org/10.5281/zenodo.24763877}{doi:10.5281/zenodo.24763877}.
+
+\bibitem{P7} L.~Arzeno, \emph{A Discrete Twin-Prime Dirac Operator: Exact Liouville Chirality, Cubic Spectral Isolation of Twin Primes, and Perron--Frobenius Amplification over Semiprimes}, v2.1, 2026-12-03, \href{https://doi.org/10.5281/zenodo.24808317}{doi:10.5281/zenodo.24808317}.
+
+\bibitem{P8} L.~Arzeno, \emph{Unconditional Refinements of Proposition $(1-a)$ via Lichtman's Dispersion Estimates, Multi-Profile Fractional Bounds for $H_2$, and Rational Shifted Convolutions for $r(n)$}, v2.3, 2026-12-03, \href{https://doi.org/10.5281/zenodo.24801006}{doi:10.5281/zenodo.24801006}.
+
+\bibitem{P9} L.~Arzeno, \emph{Twin-Prime Frey Curves, Exact $2$-Selmer Rigidity in $n\equiv5\pmod8$, and a Conditional Bhargava--Ho Reduction for the Twin Prime Conjecture}, v2.0, 2026-12-02, \href{https://doi.org/10.5281/zenodo.24763892}{doi:10.5281/zenodo.24763892}.
+
+\bibitem{P10} L.~Arzeno, \emph{Purely Positive Tamagawa Reduction in $n\equiv1\pmod8$, Exact Cassels--Tate $4$-Selmer Collapse, Logarithmic Selberg Averages, and Universal Thickening of Twin-Prime Frey Curves}, v2.2, 2026-12-03, \href{https://doi.org/10.5281/zenodo.24781312}{doi:10.5281/zenodo.24781312}.
+
+\bibitem{P11} L.~Arzeno, \emph{Filtered $2$-Selmer Rigidity and Structural Parity Obstructions in $n\equiv1\pmod8$, Weakly Rough Root-Number Equidistribution via Lichtman, and One-Loop Schur Non-Renormalization of the Twin-Prime Dirac Operator}, v2.2, 2026-12-03, \href{https://doi.org/10.5281/zenodo.24781316}{doi:10.5281/zenodo.24781316}.
+
+\bibitem{P12} L.~Arzeno, \emph{Uncertainty Relations in Twin-Prime Frameworks: Exact Robertson--Heisenberg Isolation for the Discrete Dirac Operator and Four Structural Trade-Offs}, v1.1, 2026-12-03, \href{https://doi.org/10.5281/zenodo.24781319}{doi:10.5281/zenodo.24781319}.
+
+\bibitem{P13a} L.~Arzeno, \emph{The Prime-Detecting Quasimodular Form $R(\tau)$ in the Poincar\'e Disk: Laguerre Expansion at $\tau=i$, Weight Decomposition, Instanton Approximations, and Zeros in Hyperbolic Balls}, v1.0, 2026-12-03, \href{https://doi.org/10.5281/zenodo.24785135}{doi:10.5281/zenodo.24785135}.
+
+\bibitem{P13b} L.~Arzeno, \emph{Unconditional Power-Saving $2$-Selmer Equidistribution on Thickened Frey Prime Triples, Complete $p$-Adic Hensel Verification in Lean~4, and the Exact $\mathrm{EE}_{16}$ Criterion}, v1.1, 2026-12-04, \href{https://doi.org/10.5281/zenodo.24844884}{doi:10.5281/zenodo.24844884}.
+
+\bibitem{P14} L.~Arzeno, \emph{The Goldbach Channel of the Discrete Twin-Prime Dirac Operator: Sign Conjugation, a Twisted Cubic Trace, and Perron--Frobenius Amplification up to $10^{12}$}, v1.0, 2026-12-04, \href{https://doi.org/10.5281/zenodo.24810736}{doi:10.5281/zenodo.24810736}.
+
+\bibitem{P15} L.~Arzeno, \emph{Unconditional Resolution of Lemma~A, Lean-4 Verification of Partial Lemma~B up to $\theta<1/2$, and Exact Coagulation-Energy Formulation of the $x=0$ Twin-Prime Frontier}, v2.0.0, 2026-12-07, \href{https://doi.org/10.5281/zenodo.24960068}{doi:10.5281/zenodo.24960068}.
+
+\bibitem{P16} L.~Arzeno, \emph{Conic Triangulation, Coupled Chord Collisions, Bertrand--Klein Measures, and Factor-Free Frey Modular Averages on the $(z^{2/3},z]$ Twin-Prime Tail}, v1.0.0, 2026-12-08, \href{https://doi.org/10.5281/zenodo.24977045}{doi:10.5281/zenodo.24977045}.
+
+\bibitem{G1} L.~Arzeno, \emph{Gilbreath's conjecture for random models and the complete box: Lean~4 formalization, manuscripts and data}, v1.0.0, 2026-12-06, \href{https://doi.org/10.5281/zenodo.24897426}{doi:10.5281/zenodo.24897426}.
+
+\bibitem{G2} L.~Arzeno, \emph{An oscillating prime-gap signal, unit-group action on neighbour pairs, and exact structural identities in the complete box $B_N=(N,N^2]$: Lean~4 formalization, continuous scan to $10^{12}$, and windows up to $10^{15}$}, 2026-12-06, \href{https://doi.org/10.5281/zenodo.24898544}{doi:10.5281/zenodo.24898544}.
+
+\bibitem{H} L.~Arzeno, \emph{Sieve Symmetry, Unit-Group Antiperiodicity, and the Multiscale Haar-Wavelet Reduction of DC-Cancellation Transfer Below the Cubic H\"older Barrier}, 2026-12-07, \href{https://doi.org/10.5281/zenodo.24936649}{doi:10.5281/zenodo.24936649}.
+
+\end{thebibliography}
+
+\end{document}

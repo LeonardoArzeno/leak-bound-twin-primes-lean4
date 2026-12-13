@@ -28,6 +28,10 @@ Pedido: "confira a parte com Λ e feche a cota do vazamento, em lean".
   Provado sem hipótese: chiCorte = 1 em s ≤ 1/2 (`chiCorte_um`), = 0 em s ≥ 1 (`chiCorte_zero`), C^∞
   (`chiCorte_contDiff`), derivadas de 1ª e 2ª ordem (`chiCorte_deriv1`, `chiCorte_deriv2`), χ''
   contínua (`chiCorte_cont2`), χ'(1/2) = χ'(1) = 0 (`chiCorte_d12`, `chiCorte_d1`).
+* `assintotica_da_cota`, `assintotica_EHL_H1_H2` (arquivo `VazamentoAssintotica.lean`, 13/12/2026,
+  ponto 3 da revisão colada por Leo) — com as mesmas hipóteses, a assintótica de Hardy–Littlewood:
+  para todo η > 0 e N grande, |Σ_{1 ≤ n ≤ N} Λ(n)Λ(n+2) − 𝔖·N| ≤ η·N (`gemeos_suave_sse` aplicado a
+  `cota_do_vazamento`; a segunda com χ = chiCorte).
 
 ## Hipóteses (não provadas aqui) e de onde vêm
 
@@ -53,7 +57,7 @@ foi feita assim: Λ_z = Λ·R_z; identidade de Vaughan com Möbius áspero ν = 
 para o peso ln n (`TI_S`, `abel_log`); os padrões atípicos por crivo superior + BV para primos +
 Mertens (`exc_total`).
 
-## Estrutura (29 arquivos, nesta ordem de importação)
+## Estrutura (30 arquivos, nesta ordem de importação)
 
 | arquivo | conteúdo |
 | --- | --- |
@@ -77,6 +81,7 @@ Mertens (`exc_total`).
 | VazamentoBlocoInst, VazamentoBlocoK, VazamentoBlocoEps | cota do bloco ≤ ε·A para A grande (`bloco_eps`) |
 | VazamentoFinal | soma diádica e os teoremas finais |
 | VazamentoChi | o perfil χ construído (`chiCorte`) e os corolários sem parâmetro χ |
+| VazamentoAssintotica | a assintótica Σ Λ(n)Λ(n+2) = 𝔖N + o(N) como declaração própria |
 
 ## Compilação
 
@@ -84,5 +89,6 @@ Mertens (`exc_total`).
 cota_vazamento/modulos). Registro em `compila_final.log`: os 28 módulos recompilados em ordem,
 todos rc 0; 102 `#print axioms`, todos `[propext, Classical.choice, Quot.sound]`; 321 teoremas;
 nenhum `sorry`. `VazamentoChi.lean` (12 teoremas) em `compila_chi.log`: rc 0, sem avisos, 10
-`#print axioms`, todos `[propext, Classical.choice, Quot.sound]`. Total da pasta: 29 arquivos,
-333 teoremas.
+`#print axioms`, todos `[propext, Classical.choice, Quot.sound]`. `VazamentoAssintotica.lean`
+(2 teoremas) em `compila_assintotica.log` (13/12/2026): rc 0, sem avisos, 2 `#print axioms`, os
+mesmos três axiomas. Total da pasta: 30 arquivos, 9 434 linhas, 335 teoremas.

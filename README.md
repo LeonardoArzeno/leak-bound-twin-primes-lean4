@@ -7,12 +7,23 @@ Preprint and Lean 4 sources of:
 > **The Leak Bound for the Twin-Prime Sum in Lean 4, Assuming Lichtman's Bilinear Estimate at Shift 2 and Bombieri–Vinogradov for μ, with Twin Primes under a Long Elliott–Halberstam Hypothesis** (version 1.1.0, December 13, 2026)
 
 **Zenodo:** all versions [10.5281/zenodo.25138966](https://doi.org/10.5281/zenodo.25138966).
-Version 1.1.0: DOI added after publication. Version 1.0.0 (December 12, 2026):
-[10.5281/zenodo.25138967](https://doi.org/10.5281/zenodo.25138967), files at commit
-[`d653bc01e4b8`](https://github.com/LeonardoArzeno/leak-bound-twin-primes-lean4/tree/d653bc01e4b85c992c0619bc74730938d80d0631).
+
+| Version | Date | Zenodo DOI | Commit of the files |
+| --- | --- | --- | --- |
+| 1.1.0 | 2026-12-13 | [10.5281/zenodo.25150768](https://doi.org/10.5281/zenodo.25150768) | [`fa6be25aa0e3`](https://github.com/LeonardoArzeno/leak-bound-twin-primes-lean4/tree/fa6be25aa0e3d45b85b95302acfb224e20629a3e) |
+| 1.0.0 | 2026-12-12 | [10.5281/zenodo.25138967](https://doi.org/10.5281/zenodo.25138967) | [`d653bc01e4b8`](https://github.com/LeonardoArzeno/leak-bound-twin-primes-lean4/tree/d653bc01e4b85c992c0619bc74730938d80d0631) |
 
 Each Zenodo record holds the PDF, the LaTeX source, and a zip that is `git archive` of `README.md`,
 `eh_longa/` and `cota_vazamento/` at the commit of its files.
+
+| Version | Zenodo file | Size (bytes) | md5 |
+| --- | --- | --- | --- |
+| 1.1.0 | `Leak_Bound_Twin_Primes_Lean4.pdf` | 707162 | `6a628dc116f903e3a199c4aad6d191bd` |
+| 1.1.0 | `Leak_Bound_Twin_Primes_Lean4.tex` | 43188 | `2a940e88c959a026e87667523c43dccc` |
+| 1.1.0 | `Lean4_sources_eh_longa_cota_vazamento.zip` | 192429 | `db2c27365e6ab83d1b5ef62044a0c78a` |
+| 1.0.0 | `Leak_Bound_Twin_Primes_Lean4.pdf` | 699465 | `811029da8fd832ab9fcc5bb4795a6de3` |
+| 1.0.0 | `Leak_Bound_Twin_Primes_Lean4.tex` | 41087 | `15614c432d4bca6304a41f17880fda38` |
+| 1.0.0 | `Lean4_sources_eh_longa_cota_vazamento.zip` | 189466 | `c454d297638b3502a543d25180892adc` |
 
 ## Changes in version 1.1.0
 

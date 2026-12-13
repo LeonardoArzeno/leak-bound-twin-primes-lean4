@@ -6,7 +6,18 @@ Preprint and Lean 4 sources of:
 
 > **The Leak Bound for the Twin-Prime Sum, Formally Verified in Lean 4: Lichtman's Bilinear Estimate at Shift 2, Bombieri–Vinogradov for μ, and Twin Primes under a Long Elliott–Halberstam Hypothesis** (December 12, 2026)
 
-**Zenodo:** the DOI is added here after publication.
+**Zenodo:** DOI [10.5281/zenodo.25138967](https://doi.org/10.5281/zenodo.25138967) (v1.0.0, preprint;
+all versions: [10.5281/zenodo.25138966](https://doi.org/10.5281/zenodo.25138966)).
+
+Commit [`d653bc01e4b8`](https://github.com/LeonardoArzeno/leak-bound-twin-primes-lean4/tree/d653bc01e4b85c992c0619bc74730938d80d0631)
+holds the files of the Zenodo record: `paper/` has the PDF and the LaTeX source, and the record's zip
+is `git archive` of `README.md`, `eh_longa/` and `cota_vazamento/` at that commit.
+
+| Zenodo file | Size (bytes) | md5 |
+| --- | --- | --- |
+| `Leak_Bound_Twin_Primes_Lean4.pdf` | 699465 | `811029da8fd832ab9fcc5bb4795a6de3` |
+| `Leak_Bound_Twin_Primes_Lean4.tex` | 41087 | `15614c432d4bca6304a41f17880fda38` |
+| `Lean4_sources_eh_longa_cota_vazamento.zip` | 189466 | `c454d297638b3502a543d25180892adc` |
 
 ## What is proved
 
